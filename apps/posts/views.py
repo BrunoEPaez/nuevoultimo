@@ -4,7 +4,8 @@ from .models import Post, Categoria, Comentario
 from .forms import ComentarioForm, PostForm
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy, reverse
-from django.db.models import Q 
+from django.db.models import Q
+from django.contrib.auth.models import Group  # <--- IMPORTANTE: Agrega esta importación
 
 class PostListView(ListView):
     model = Post
@@ -21,15 +22,16 @@ class PostListView(ListView):
         orden = self.request.GET.get('orden', None)
         if orden == 'antiguo':
             queryset = queryset.order_by('publicado')
-        elif orden == 'alfabetico':
+        elif orden == 'alfabetico_asc': # <-- Cambio aquí para distinguir
             queryset = queryset.order_by('titulo')
+        elif orden == 'alfabetico_desc': # <-- Nuevo filtro para orden descendente
+            queryset = queryset.order_by('-titulo')
 
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categorias'] = Categoria.objects.all()
-        # Esta línea obtiene los 3 posts más recientes
         context['ultimos_posts'] = Post.objects.all().order_by('-publicado')[:3] 
         return context
 
@@ -71,7 +73,9 @@ class ComentarioUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def test_func(self):
         comentario = self.get_object()
-        return self.request.user == comentario.autor
+        # Permite editar si eres el autor O si eres un Colaborador
+        es_colaborador = self.request.user.groups.filter(name='Colaborador').exists()
+        return self.request.user == comentario.autor or es_colaborador
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -88,7 +92,9 @@ class ComentarioDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     
     def test_func(self):
         comentario = self.get_object()
-        return self.request.user == comentario.autor
+        # Permite eliminar si eres el autor O si eres un Colaborador
+        es_colaborador = self.request.user.groups.filter(name='Colaborador').exists()
+        return self.request.user == comentario.autor or es_colaborador
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -130,6 +136,7 @@ class PostDeleteView(LoginRequiredMixin, DeleteView):
         context = super().get_context_data(**kwargs)
         context['ultimos_posts'] = Post.objects.all().order_by('-publicado')[:3] 
         return context
+
 # Nueva vista para la búsqueda
 class PostSearchView(ListView):
     model = Post
@@ -147,6 +154,5 @@ class PostSearchView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categorias'] = Categoria.objects.all()
-        # Aquí también se agregan los posts recientes
         context['ultimos_posts'] = Post.objects.all().order_by('-publicado')[:3] 
         return context

@@ -4,22 +4,35 @@
 
 {% block contenido %}
 
-<div class="bgded overlay" style="background-image:url('{% static 'images/demo/backgrounds/01.jpg' %}');">
-    <div id="pageintro" class="hoc clear">
-        <article>
-            <h3 class="heading">¡Hola! Somos CODE NINJA</h3>
-            <p>Donde la tecnología y la información se encuentran para ofrecerte lo último y más relevante del mundo digital.</p>
-            <footer>
-                <a class="btn" href="{% url 'apps.posts:posts' %}">Descubre más</a>
-            </footer>
-        </article>
+<div class="carousel-container">
+    <div id="carouselExampleCaptions" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+            {% for post in latest_posts %}
+                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-current="{% if forloop.first %}true{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
+            {% endfor %}
+        </div>
+        <div class="carousel-inner">
+            {% for post in latest_posts %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    {% if post.imagen %}
+                        <img src="{{ post.imagen.url }}" class="d-block w-100" alt="{{ post.titulo }}">
+                    {% endif %}
+                    <div class="carousel-caption d-none d-md-block">
+                        <h5><a href="{% url 'apps.posts:post_individual' post.pk %}">{{ post.titulo }}</a></h5>
+                        <p>{{ post.subtitulo }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
     </div>
-</div>
-<div class="wrapper row1">
-    <section id="ctdetails" class="hoc clear">
-        <h1 class="heading" style="text-align: center;">BIENVENIDOS A CODE NINJA</h1>
-        <p style="text-align: center;">Acá encontras todo sobre la IA y más.</p>
-    </section>
 </div>
 
 <div class="wrapper row3">
@@ -33,7 +46,9 @@
         <article>
           <figure>
             <a class="imgover" href="{% url 'apps.posts:post_individual' pk=post.pk %}">
-              <img src="{{ post.imagen.url }}" alt="">
+              {% if post.imagen %}
+                <img src="{{ post.imagen.url }}" alt="{{ post.titulo }}">
+              {% endif %}
             </a>
             <figcaption>
               <h6 class="heading">{{ post.titulo }}</h6>
